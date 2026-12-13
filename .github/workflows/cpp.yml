@@ -1,0 +1,104 @@
+# SPDX-License-Identifier: Apache-2.0
+
+name: C++
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "tools/cmake/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "conanfile.txt"
+      - "conan.lock"
+      - ".github/workflows/cpp.yml"
+  pull_request:
+    branches:
+      - main
+    paths:
+      - "src/**"
+      - "tests/**"
+      - "tools/cmake/**"
+      - "CMakeLists.txt"
+      - "CMakePresets.json"
+      - "conanfile.txt"
+      - "conan.lock"
+      - ".github/workflows/cpp.yml"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: CMake - ${{ matrix.preset }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        preset: [debug, release, test]
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Install build tools
+        run: |
+          # Only Ubuntu packages are needed; avoid unrelated third-party APT feeds.
+          apt_options=(-o Dir::Etc::sourcelist=/etc/apt/sources.list.d/ubuntu.sources -o Dir::Etc::sourceparts=- -o Acquire::Retries=3)
+          sudo apt-get "${apt_options[@]}" update
+          sudo apt-get "${apt_options[@]}" install -y --no-install-recommends build-essential cmake ninja-build ccache python3-venv
+
+      - name: Install Conan and coverage tools
+        if: matrix.preset == 'test'
+        run: |
+          python3 -m venv "$RUNNER_TEMP/cpp-venv"
+          "$RUNNER_TEMP/cpp-venv/bin/python" -m pip install conan==2.21.0 gcovr==8.4
+          echo "$RUNNER_TEMP/cpp-venv/bin" >> "$GITHUB_PATH"
+
+      - name: Configure Conan profile
+        if: matrix.preset == 'test'
+        run: conan profile detect --force
+
+      - name: Configure CMake
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: cmake --preset "$PRESET"
+
+      - name: Build
+        env:
+          PRESET: ${{ matrix.preset }}
+        run: cmake --build --preset "$PRESET" --parallel 2
+
+      - name: Run unit tests
+        if: matrix.preset == 'test'
+        env:
+          UBSAN_OPTIONS: halt_on_error=1
+          ASAN_OPTIONS: detect_leaks=1:halt_on_error=1
+        run: |
+          mkdir -p logs/test
+          ctest --preset test --output-on-failure --no-tests=error --output-junit "$PWD/logs/test/junit.xml"
+
+      - name: Generate coverage report
+        if: matrix.preset == 'test' && success()
+        run: gcovr --root . --filter src/ --exclude '.*_test\.cpp$' --xml-pretty --output logs/test/coverage.xml build/test
+
+      - name: Retain test reports
+        if: always() && matrix.preset == 'test' && hashFiles('logs/test/*.xml') != ''
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: cpp-test-reports
+          path: logs/test/*.xml
+          retention-days: 30
+          overwrite: true
+          if-no-files-found: error
