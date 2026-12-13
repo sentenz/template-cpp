@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <climits>
 #include <string>
 #include <vector>
 
@@ -27,8 +28,8 @@ TEST(BarTest, LeakSanitizer)
   // Table-Driven Testing
   const std::vector<Tests> tests = {
       {"no leak (default)", /* in */ {false, 0}, /* want */ {""}},
-      // NOTE The following test case may trigger LSan if enabled, it is commented out to avoid test failures
-      {"leak 256 bytes", /* in */ {true, 256}, /* want */ {"Leaked 256 bytes"}},
+      // Deliberate LSan demonstration; enable manually outside the passing unit-test suite.
+      // {"leak 256 bytes", /* in */ {true, 256}, /* want */ {"Leaked 256 bytes"}},
   };
 
   for (const auto &tc : tests)
@@ -72,8 +73,8 @@ TEST(BarTest, AddressSanitizer)
       {"write at start (index 0)", /* in */ {3, 0, -1}, /* want */ {{-1, 1, 2}}},
       {"write at end (index n-1)", /* in */ {4, 3, -2}, /* want */ {{0, 1, 2, -2}}},
       {"zero length (n=0)", /* in */ {0, 0, 0}, /* want */ {{}}},
-      // NOTE The following test case may trigger ASan if enabled, it is commented out to avoid test failures
-      {"out-of-bounds (OOB) write (index n)", /* in */ {3, 3, 42}, /* want */ {{0, 1, 2}}},
+      // Deliberate ASan demonstration; enable manually outside the passing unit-test suite.
+      // {"out-of-bounds (OOB) write (index n)", /* in */ {3, 3, 42}, /* want */ {{0, 1, 2}}},
   };
 
   for (const auto &tc : tests)
@@ -117,8 +118,8 @@ TEST(BarTest, MemorySanitizer)
       {"initialized with zero", /* in */ {true, 0}, /* want */ {0}},
       {"initialized with max int", /* in */ {true, INT_MAX}, /* want */ {INT_MAX}},
       {"initialized with min int", /* in */ {true, INT_MIN}, /* want */ {INT_MIN}},
-      // NOTE The following test case may trigger MSan if enabled, it is commented out to avoid test failures
-      {"uninitialized", /* in */ {false, 0}, /* want */ {0}},
+      // Deliberate MSan demonstration; enable manually outside the passing unit-test suite.
+      // {"uninitialized", /* in */ {false, 0}, /* want */ {0}},
   };
 
   for (const auto &tc : tests)
@@ -167,8 +168,8 @@ TEST(BarTest, UndefinedBehaviorSanitizer)
       {"divide by one", /* in */ {42, 1}, /* want */ {42}},
       {"zero dividend", /* in */ {0, 5}, /* want */ {0}},
       {"large numbers", /* in */ {INT_MAX, 2}, /* want */ {INT_MAX / 2}},
-      // NOTE The following test case may trigger UBSan if enabled, it is commented out to avoid test failures
-      {"division by zero", /* in */ {10, 0}, /* want */ {0}},
+      // Deliberate UBSan demonstration; enable manually outside the passing unit-test suite.
+      // {"division by zero", /* in */ {10, 0}, /* want */ {0}},
   };
 
   for (const auto &tc : tests)

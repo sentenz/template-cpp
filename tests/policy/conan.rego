@@ -20,7 +20,7 @@ deny_conan contains msg if {
 	version := parts[1]
 
 	not is_strict_semver(version)
-	msg := $"Dependency '{requirement}' uses version range '{version}'. Pin to an exact version like 'v1.2.3'."
+	msg := $"Dependency '${requirement}': pin version '${version}' to an exact SemVer tag (e.g. 1.2.3)."
 }
 
 is_strict_semver(v) if {

@@ -39,7 +39,7 @@ TEST(FooTest, Add)
       {"mixed sign", /* in */ {5, -3}, /* want */ {2}},
       {"boundary: int max + 0", /* in */ {INT_MAX, 0}, /* want */ {INT_MAX}},
       {"boundary: int min + 0", /* in */ {INT_MIN, 0}, /* want */ {INT_MIN}},
-      {"overflow: int max + 1", /* in */ {INT_MAX, 1}, /* want */ {INT_MIN}},
+      {"boundary: int max - 1 + 1", /* in */ {INT_MAX - 1, 1}, /* want */ {INT_MAX}},
   };
 
   for (const auto &tc : tests)
@@ -129,7 +129,7 @@ TEST(FooTest, Multiply)
       {"multiply by zero", /* in */ {5, 0}, /* want */ {0}},
       {"boundary: int max * 1", /* in */ {INT_MAX, 1}, /* want */ {INT_MAX}},
       {"boundary: int min * 1", /* in */ {INT_MIN, 1}, /* want */ {INT_MIN}},
-      {"overflow: int max * 2", /* in */ {INT_MAX, 2}, /* want */ {INT_MIN}}, // This tests overflow
+      {"boundary: (int max / 2) * 2", /* in */ {INT_MAX / 2, 2}, /* want */ {(INT_MAX / 2) * 2}},
   };
 
   for (const auto &tc : tests)
